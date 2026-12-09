@@ -4,10 +4,11 @@
   "description": "Quality reporting and analysis for:",
   "main": "index.js",
   "scripts": {
-    "release-report": "tsx src/cli/release-report.ts",
     "nightly-report": "tsx src/cli/nightly-report.ts",
-    "teams-report": "tsx src/cli/teams-report.ts",
     "create-release-plan": "tsx src/cli/create-release-plan.ts",
+    "release-report": "tsx src/cli/release-report.ts",
+    "teams-report": "tsx src/cli/teams-report.ts",
+    "test-summary-report": "tsx src/cli/test-summary-report.ts",
     "build": "tsc",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

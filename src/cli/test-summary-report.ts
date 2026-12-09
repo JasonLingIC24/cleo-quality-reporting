@@ -1,30 +1,43 @@
 import "dotenv/config";
 
 import { MochawesomeParser } from "../parsers/mochawesome/MochawesomeParser";
+
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
+
 import { ArtifactPaths } from "../services/ArtifactPaths";
+
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
+
 import { BackendUnitAdapter } from "../parsers/backend-unit/BackendUnitAdapter";
+
 import { BackendIntegrationAdapter } from "../parsers/backend-integration/BackendIntegrationAdapter";
+
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
+
 import { QualityReportFactory } from "../factories/QualityReportFactory";
-import { ManagementReportGenerator } from "../reports/management/ManagementReportGenerator";
+
 import { ManualWorkbookDiscoveryService } from "../services/ManualWorkbookDiscoveryService";
+
 import { ManualRegressionWorkbookAdapter } from "../parsers/manual-regression/ManualRegressionWorkbookAdapter";
+
 import { ReleaseTestPlanAdapter } from "../adapters/ReleaseTestPlanAdapter";
+
 import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
+
 import { TestPlanProgressCalculator } from "../services/TestPlanProgressCalculator";
+
 import { WorkbookStatusCalculator } from "../services/WorkbookStatusCalculator";
+
 import { OwnerProgressCalculator } from "../services/OwnerProgressCalculator";
+
+import { TestSummaryReportGenerator } from "../reports/test-summary/TestSummaryReportGenerator";
 
 async function main() {
   //
   // Load Release Test Plan
   //
 
-  const releaseTestPlan = ReleaseTestPlanAdapter.load(
-    "./release-plans/release-test-plan-v26.23.1.json",
-  );
+  const releaseTestPlan = ReleaseTestPlanAdapter.load(getReleasePlanPath());
 
   //
   // Download GitHub Artifacts
@@ -115,6 +128,7 @@ async function main() {
   //
   // Calculate Owner Progress
   //
+
   const ownerProgress = OwnerProgressCalculator.calculate(workbookStatuses);
 
   //
@@ -134,14 +148,32 @@ async function main() {
   );
 
   //
-  // Generate Management Report
+  // Generate Test Summary Report
   //
 
-  const managementGenerator = new ManagementReportGenerator();
+  const testSummaryGenerator = new TestSummaryReportGenerator();
 
   const reportDate = new Date(process.env.REPORT_DATE ?? Date.now());
 
-  await managementGenerator.generate(qualityReport, reportDate);
+  await testSummaryGenerator.generate(qualityReport, reportDate);
+
+  console.log(
+    `Test Summary Report generated for ${releaseTestPlan.releaseVersion}`,
+  );
+}
+
+function getReleasePlanPath(): string {
+  const arg = process.argv[2];
+
+  if (!arg) {
+    throw new Error("Usage: npm run test-summary-report -- v26.24.0");
+  }
+
+  if (arg.endsWith(".json")) {
+    return arg;
+  }
+
+  return `./release-plans/release-test-plan-${arg}.json`;
 }
 
 main().catch(console.error);
