@@ -1,0 +1,21 @@
+name: Process Nightly Results
+
+on:
+  repository_dispatch:
+    types:
+      - nightly-suite-complete
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display payload
+        run: |
+          echo "Repository    : ${{ github.event.client_payload.repository }}"
+          echo "Run ID        : ${{ github.event.client_payload.run_id }}"
+          echo "Run Attempt   : ${{ github.event.client_payload.run_attempt }}"
+          echo "Workflow      : ${{ github.event.client_payload.workflow }}"
+          echo "Branch        : ${{ github.event.client_payload.branch }}"
+          echo "Suite         : ${{ github.event.client_payload.suite_name }}"
+          echo "Conclusion    : ${{ github.event.client_payload.conclusion }}"
