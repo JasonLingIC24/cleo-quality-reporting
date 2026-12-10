@@ -11,12 +11,10 @@ import { FailureInvestigationReportGenerator } from "../reports/failure-investig
 import { NightlyHealthSummary } from "../reports/failure-investigation/models/NightlyHealthSummary";
 import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
-import { loadConfig } from "../config/loadConfig";
 import { loadExecutionContext } from "../config/loadExecutionContext";
 import { parseRepository } from "../github/parseRepository";
 
 async function main(): Promise<void> {
-  const config = loadConfig();
   const context = loadExecutionContext();
   const repository = parseRepository(context.sourceRepository);
 
