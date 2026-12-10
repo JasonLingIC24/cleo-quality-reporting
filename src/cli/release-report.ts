@@ -1,37 +1,28 @@
 import "dotenv/config";
-
 import { MochawesomeParser } from "../parsers/mochawesome/MochawesomeParser";
-
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
 import { ArtifactPaths } from "../services/ArtifactPaths";
-
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
 import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
-
 import { BackendUnitAdapter } from "../parsers/backend-unit/BackendUnitAdapter";
 import { BackendIntegrationAdapter } from "../parsers/backend-integration/BackendIntegrationAdapter";
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
-
 import { QualityReportFactory } from "../factories/QualityReportFactory";
-
 import { ManagementReportGenerator } from "../reports/management/ManagementReportGenerator";
-
 import { ManualWorkbookDiscoveryService } from "../services/ManualWorkbookDiscoveryService";
 import { ManualRegressionWorkbookAdapter } from "../parsers/manual-regression/ManualRegressionWorkbookAdapter";
-
 import { ReleaseTestPlanAdapter } from "../adapters/ReleaseTestPlanAdapter";
-
 import { TestPlanProgressCalculator } from "../services/TestPlanProgressCalculator";
 import { WorkbookStatusCalculator } from "../services/WorkbookStatusCalculator";
 import { OwnerProgressCalculator } from "../services/OwnerProgressCalculator";
-
 import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
-
 import { loadExecutionContext } from "../config/loadExecutionContext";
+import { parseRepository } from "../github/parseRepository";
 
 async function main(): Promise<void> {
   const context = loadExecutionContext();
+  const repository = parseRepository(context.sourceRepository);
 
   //
   // Load Release Test Plan
@@ -45,7 +36,7 @@ async function main(): Promise<void> {
   console.log("Release Report");
   console.log("==============");
   console.log(`Report Type         : ${context.reportType}`);
-  console.log(`Repository : ${context.sourceRepository ?? "N/A"}`);
+  console.log(`Repository          : ${context.sourceRepository ?? "N/A"}`);
   console.log(`Release Version     : ${releaseTestPlan.releaseVersion}`);
   console.log(`Release Date        : ${releaseTestPlan.releaseDate}`);
   console.log(`GitHub Run Id       : ${runId}`);
@@ -58,7 +49,7 @@ async function main(): Promise<void> {
 
   const downloader = new GitHubArtifactDownloader();
 
-  await downloader.downloadArtifactsForRelease(releaseTestPlan);
+  await downloader.downloadArtifactsForRun(repository, runId);
 
   //
   // Determine Run Cache Directory

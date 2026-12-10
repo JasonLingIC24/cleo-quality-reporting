@@ -1,33 +1,33 @@
 import "dotenv/config";
-
 import { getRunId } from "./getRunId";
-
 import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
-
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
-
 import { MochawesomeParser } from "../parsers/mochawesome/MochawesomeParser";
 import { BackendUnitAdapter } from "../parsers/backend-unit/BackendUnitAdapter";
 import { BackendIntegrationAdapter } from "../parsers/backend-integration/BackendIntegrationAdapter";
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
-
 import { ArtifactPaths } from "../services/ArtifactPaths";
-
 import { QualityReportFactory } from "../factories/QualityReportFactory";
-
 import { TeamsSummaryGenerator } from "../reports/teams/TeamsSummaryGenerator";
+import { parseRepository } from "../github/parseRepository";
+import { loadExecutionContext } from "../config/loadExecutionContext";
 
 async function main() {
   //
   // Download Artifacts
   //
+  const context = loadExecutionContext();
+  const repository = parseRepository(context.sourceRepository);
 
-  const runId = getRunId();
+  const runId = context.sourceRunId ?? Number(process.argv[2]);
 
   const downloader = new GitHubArtifactDownloader();
 
-  const runDirectory = await downloader.downloadArtifactsForRun(runId);
+  const runDirectory = await downloader.downloadArtifactsForRun(
+    repository,
+    runId,
+  );
 
   //
   // Extract Artifacts

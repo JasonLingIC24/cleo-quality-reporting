@@ -4,11 +4,19 @@ import { GitHubConfig } from "./GitHubConfig";
 import { ReleaseTestPlan } from "../models/ReleaseTestPlan";
 import { GitHubArtifact } from "../models/GitHubArtifact";
 import { GitHubArtifactsResponse } from "./models/GitHubArtifactsResponse";
+import { GitHubRepository } from "./models/GitHubRepository";
+import { parseRepository } from "./parseRepository";
 
 export class GitHubArtifactDownloader {
   async downloadArtifactsForRelease(
     releaseTestPlan: ReleaseTestPlan,
   ): Promise<void> {
+    if (!process.env.SOURCE_REPOSITORY) {
+      throw new Error("SOURCE_REPOSITORY environment variable is required");
+    }
+
+    const repository = parseRepository(process.env.SOURCE_REPOSITORY);
+
     const runId = releaseTestPlan.githubRunId;
 
     if (this.isRunCached(runId)) {
@@ -19,8 +27,10 @@ export class GitHubArtifactDownloader {
 
     console.log(`Release Version: ${releaseTestPlan.releaseVersion}`);
 
-    const artifacts = await this.listArtifacts(releaseTestPlan.githubRunId);
-
+    const artifacts = await this.listArtifacts(
+      repository,
+      releaseTestPlan.githubRunId,
+    );
     for (const artifact of artifacts) {
       await this.downloadArtifact(releaseTestPlan.githubRunId, artifact);
     }
@@ -37,7 +47,10 @@ export class GitHubArtifactDownloader {
 
     console.log(`Using workflow ${workflowFile}`);
 
-    const artifacts = await this.listArtifacts(runId);
+    const artifacts = await this.listArtifacts(
+      parseRepository(process.env.SOURCE_REPOSITORY!),
+      runId,
+    );
 
     for (const artifact of artifacts) {
       await this.downloadArtifact(runId, artifact);
@@ -46,14 +59,17 @@ export class GitHubArtifactDownloader {
     return this.getRunDirectory(runId);
   }
 
-  async downloadArtifactsForRun(runId: number): Promise<string> {
+  async downloadArtifactsForRun(
+    repository: GitHubRepository,
+    runId: number,
+  ): Promise<string> {
     if (this.isRunCached(runId)) {
       console.log(`Using cached artifacts for run ${runId}`);
 
       return this.getRunDirectory(runId);
     }
 
-    const artifacts = await this.listArtifacts(runId);
+    const artifacts = await this.listArtifacts(repository, runId);
 
     for (const artifact of artifacts) {
       await this.downloadArtifact(runId, artifact);
@@ -119,13 +135,16 @@ export class GitHubArtifactDownloader {
     }
   }
 
-  private async listArtifacts(runId: number): Promise<GitHubArtifact[]> {
-    console.log(`Repository: ${GitHubConfig.owner}/${GitHubConfig.repo}`);
+  private async listArtifacts(
+    repository: GitHubRepository,
+    runId: number,
+  ): Promise<GitHubArtifact[]> {
+    console.log(`Repository: ${repository.owner}/${repository.repo}`);
 
     console.log(`Run ID: ${runId}`);
 
     const response = await fetch(
-      `https://api.github.com/repos/${GitHubConfig.owner}/${GitHubConfig.repo}/actions/runs/${runId}/artifacts`,
+      `https://api.github.com/repos/${repository.owner}/${repository.repo}/actions/runs/${runId}/artifacts`,
       {
         headers: {
           Authorization: `Bearer ${GitHubConfig.token}`,

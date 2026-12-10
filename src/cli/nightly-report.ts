@@ -1,28 +1,24 @@
 import "dotenv/config";
-
 import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
-
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
 import { ArtifactPaths } from "../services/ArtifactPaths";
-
 import { MochawesomeParser } from "../parsers/mochawesome/MochawesomeParser";
 import { BackendUnitAdapter } from "../parsers/backend-unit/BackendUnitAdapter";
 import { BackendIntegrationAdapter } from "../parsers/backend-integration/BackendIntegrationAdapter";
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
-
 import { FailureInvestigationReportGenerator } from "../reports/failure-investigation/FailureInvestigationReportGenerator";
 import { NightlyHealthSummary } from "../reports/failure-investigation/models/NightlyHealthSummary";
-
 import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
-
 import { loadConfig } from "../config/loadConfig";
 import { loadExecutionContext } from "../config/loadExecutionContext";
+import { parseRepository } from "../github/parseRepository";
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const context = loadExecutionContext();
+  const repository = parseRepository(context.sourceRepository);
 
   const runId = context.sourceRunId ?? Number(process.argv[2]);
 
@@ -44,11 +40,12 @@ async function main(): Promise<void> {
   //
   // Download Nightly Artifacts
   //
-
   const downloader = new GitHubArtifactDownloader();
 
-  const runDirectory = await downloader.downloadArtifactsForRun(runId);
-
+  const runDirectory = await downloader.downloadArtifactsForRun(
+    repository,
+    runId,
+  );
   //
   // Extract Artifacts
   //
