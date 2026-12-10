@@ -158,6 +158,10 @@ function extractRootCause(errorMessage: string): string {
     return "Command Timeout";
   }
 
+  if (message.includes("time limit reached")) {
+    return "Maximum time reached";
+  }
+
   // Visibility failures
 
   if (message.includes("not visible")) {
