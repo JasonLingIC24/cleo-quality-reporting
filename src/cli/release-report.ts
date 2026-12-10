@@ -1,32 +1,56 @@
 import "dotenv/config";
-import { getRunId } from "./getRunId";
+
 import { MochawesomeParser } from "../parsers/mochawesome/MochawesomeParser";
+
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
 import { ArtifactPaths } from "../services/ArtifactPaths";
+
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
+import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
+
 import { BackendUnitAdapter } from "../parsers/backend-unit/BackendUnitAdapter";
 import { BackendIntegrationAdapter } from "../parsers/backend-integration/BackendIntegrationAdapter";
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
+
 import { QualityReportFactory } from "../factories/QualityReportFactory";
+
 import { ManagementReportGenerator } from "../reports/management/ManagementReportGenerator";
+
 import { ManualWorkbookDiscoveryService } from "../services/ManualWorkbookDiscoveryService";
 import { ManualRegressionWorkbookAdapter } from "../parsers/manual-regression/ManualRegressionWorkbookAdapter";
+
 import { ReleaseTestPlanAdapter } from "../adapters/ReleaseTestPlanAdapter";
-import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
+
 import { TestPlanProgressCalculator } from "../services/TestPlanProgressCalculator";
 import { WorkbookStatusCalculator } from "../services/WorkbookStatusCalculator";
 import { OwnerProgressCalculator } from "../services/OwnerProgressCalculator";
+
 import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
 
-async function main() {
+import { loadExecutionContext } from "../config/loadExecutionContext";
+
+async function main(): Promise<void> {
+  const context = loadExecutionContext();
+
   //
   // Load Release Test Plan
   //
 
   const releaseTestPlan = ReleaseTestPlanAdapter.load(getReleasePlanPath());
 
-  const runId = getRunId(releaseTestPlan.githubRunId);
+  const runId = releaseTestPlan.githubRunId;
+
+  console.log("");
+  console.log("Release Report");
+  console.log("==============");
+  console.log(`Report Type         : ${context.reportType}`);
+  console.log(`Repository : ${context.sourceRepository ?? "N/A"}`);
+  console.log(`Release Version     : ${releaseTestPlan.releaseVersion}`);
+  console.log(`Release Date        : ${releaseTestPlan.releaseDate}`);
+  console.log(`GitHub Run Id       : ${runId}`);
+  console.log(`Workflow Conclusion : ${context.workflowConclusion ?? "N/A"}`);
+  console.log("");
 
   //
   // Download GitHub Artifacts
@@ -37,19 +61,19 @@ async function main() {
   await downloader.downloadArtifactsForRelease(releaseTestPlan);
 
   //
-  // Determine the run cache directory
+  // Determine Run Cache Directory
   //
 
   const runDirectory = downloader.getCurrentRunDirectory(releaseTestPlan);
 
   //
-  // Extract artifacts for this run
+  // Extract Artifacts
   //
 
   new ArtifactExtractor().extract(runDirectory);
 
   //
-  // Discover extracted artifacts
+  // Discover Artifacts
   //
 
   const artifacts = ArtifactDiscoveryService.findForRun(runDirectory);
@@ -97,7 +121,7 @@ async function main() {
   );
 
   //
-  // Calculate Test Plan Progress
+  // Calculate Progress
   //
 
   const testPlanProgress = TestPlanProgressCalculator.calculate(
@@ -105,18 +129,11 @@ async function main() {
     manualRegression,
   );
 
-  //
-  // Calculate Workbook Statuses
-  //
-
   const workbookStatuses = WorkbookStatusCalculator.calculate(
     releaseTestPlan,
     manualRegression,
   );
 
-  //
-  // Calculate Owner Progress
-  //
   const ownerProgress = OwnerProgressCalculator.calculate(workbookStatuses);
 
   //
@@ -136,7 +153,7 @@ async function main() {
   );
 
   //
-  // Generate Management Report
+  // Generate Report
   //
 
   const managementGenerator = new ManagementReportGenerator();
@@ -144,6 +161,12 @@ async function main() {
   const reportDate = new Date(process.env.REPORT_DATE ?? Date.now());
 
   await managementGenerator.generate(qualityReport, reportDate);
+
+  console.log("✓ Release report generated");
+
+  //
+  // Publish To Confluence
+  //
 
   const publisher = new ConfluencePagePublisher();
 
@@ -157,6 +180,8 @@ async function main() {
     ConfluencePageIds.releaseParentPageId,
     "./reports/management/regression-summary.md",
   );
+
+  console.log("✓ Confluence pages published");
 }
 
 function getReleasePlanPath(): string {
@@ -173,4 +198,7 @@ function getReleasePlanPath(): string {
   return `./release-plans/release-test-plan-${arg}.json`;
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

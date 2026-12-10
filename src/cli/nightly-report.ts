@@ -1,38 +1,66 @@
 import "dotenv/config";
-import { getRunId } from "./getRunId";
+
 import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
+
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
 import { ArtifactPaths } from "../services/ArtifactPaths";
+
 import { MochawesomeParser } from "../parsers/mochawesome/MochawesomeParser";
-import { FailureInvestigationReportGenerator } from "../reports/failure-investigation/FailureInvestigationReportGenerator";
-import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
-import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
-import { NightlyHealthSummary } from "../reports/failure-investigation/models/NightlyHealthSummary";
 import { BackendUnitAdapter } from "../parsers/backend-unit/BackendUnitAdapter";
 import { BackendIntegrationAdapter } from "../parsers/backend-integration/BackendIntegrationAdapter";
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
 
-async function main() {
+import { FailureInvestigationReportGenerator } from "../reports/failure-investigation/FailureInvestigationReportGenerator";
+import { NightlyHealthSummary } from "../reports/failure-investigation/models/NightlyHealthSummary";
+
+import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
+import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
+
+import { loadConfig } from "../config/loadConfig";
+import { loadExecutionContext } from "../config/loadExecutionContext";
+
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const context = loadExecutionContext();
+
+  const runId = context.sourceRunId ?? Number(process.argv[2]);
+
+  if (!runId) {
+    throw new Error("Usage: npm run nightly-report -- <github-run-id>");
+  }
+
+  console.log("");
+  console.log("Nightly Report");
+  console.log("==============");
+  console.log(`Report Type         : ${context.reportType}`);
+  console.log(`Repository          : ${context.sourceRepository}`);
+  console.log(`Run Id              : ${runId}`);
+  console.log(`Run Attempt         : ${context.sourceRunAttempt}`);
+  console.log(`Suite Name          : ${context.suiteName ?? "N/A"}`);
+  console.log(`Workflow Conclusion : ${context.workflowConclusion ?? "N/A"}`);
+  console.log("");
+
   //
   // Download Nightly Artifacts
   //
-
-  const runId = getRunId();
 
   const downloader = new GitHubArtifactDownloader();
 
   const runDirectory = await downloader.downloadArtifactsForRun(runId);
 
   //
-  // Extract artifacts
+  // Extract Artifacts
   //
+
   new ArtifactExtractor().extract(runDirectory);
 
   //
-  // Discover artifacts
+  // Discover Artifacts
   //
+
   const artifacts = ArtifactDiscoveryService.findForRun(runDirectory);
+
   console.log("");
 
   if (!artifacts.cypressPath) {
@@ -62,12 +90,14 @@ async function main() {
   );
 
   console.log("");
+
   //
   // Parse Cypress Results
   //
-  const parser = new MochawesomeParser();
 
-  const testRun = await parser.parse(
+  const mochawesomeParser = new MochawesomeParser();
+
+  const testRun = await mochawesomeParser.parse(
     ArtifactPaths.mochawesome(artifacts),
     "./artifacts/screenshots",
   );
@@ -81,6 +111,10 @@ async function main() {
   const frontendCoverage = new FrontendCoverageAdapter().parse(
     artifacts.frontendPath,
   );
+
+  //
+  // Build Health Summary
+  //
 
   const healthSummary: NightlyHealthSummary = {
     cypress: {
@@ -113,13 +147,18 @@ async function main() {
   };
 
   //
-  // Generate Failure Report
+  // Generate Report
   //
+
   const generator = new FailureInvestigationReportGenerator();
 
   await generator.generate(testRun, healthSummary);
 
-  console.log("Failure investigation report generated");
+  console.log("✓ Failure investigation report generated");
+
+  //
+  // Publish To Confluence
+  //
 
   const publisher = new ConfluencePagePublisher();
 
@@ -133,6 +172,11 @@ async function main() {
     ConfluencePageIds.nightlyParentPageId,
     "./reports/failure-investigation/index.md",
   );
+
+  console.log("✓ Confluence pages published");
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

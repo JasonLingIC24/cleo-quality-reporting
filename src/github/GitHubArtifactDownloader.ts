@@ -46,7 +46,7 @@ export class GitHubArtifactDownloader {
     return this.getRunDirectory(runId);
   }
 
-  async downloadArtifactsForRun(runId: string): Promise<string> {
+  async downloadArtifactsForRun(runId: number): Promise<string> {
     if (this.isRunCached(runId)) {
       console.log(`Using cached artifacts for run ${runId}`);
 
@@ -62,7 +62,7 @@ export class GitHubArtifactDownloader {
     return this.getRunDirectory(runId);
   }
 
-  private async getLatestWorkflowRun(workflowFile: string): Promise<string> {
+  private async getLatestWorkflowRun(workflowFile: string): Promise<number> {
     console.log(`Querying workflow ${workflowFile}`);
 
     const response = await fetch(
@@ -98,7 +98,7 @@ export class GitHubArtifactDownloader {
 
     console.log(`Latest workflow run: ${run.id}`);
 
-    return String(run.id);
+    return Number(run.id);
   }
 
   async listWorkflows(): Promise<void> {
@@ -119,7 +119,7 @@ export class GitHubArtifactDownloader {
     }
   }
 
-  private async listArtifacts(runId: string): Promise<GitHubArtifact[]> {
+  private async listArtifacts(runId: number): Promise<GitHubArtifact[]> {
     const response = await fetch(
       `https://api.github.com/repos/${GitHubConfig.owner}/${GitHubConfig.repo}/actions/runs/${runId}/artifacts`,
       {
@@ -148,7 +148,7 @@ export class GitHubArtifactDownloader {
   }
 
   private async downloadArtifact(
-    runId: string,
+    runId: number,
     artifact: GitHubArtifact,
   ): Promise<void> {
     console.log(`Downloading ${artifact.name}`);
@@ -187,11 +187,11 @@ export class GitHubArtifactDownloader {
     console.log(`Saved ${filePath}`);
   }
 
-  private getRunDirectory(runId: string): string {
-    return path.join("./artifacts/runs", runId);
+  private getRunDirectory(runId: number): string {
+    return path.join("./artifacts/runs", runId.toString());
   }
 
-  private isRunCached(runId: string): boolean {
+  private isRunCached(runId: number): boolean {
     return fs.existsSync(
       path.join(
         this.getRunDirectory(runId),

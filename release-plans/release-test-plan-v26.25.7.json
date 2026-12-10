@@ -1,7 +1,7 @@
 {
   "releaseVersion": "v26.25.7",
   "releaseDate": "2026-12-09",
-  "githubRunId": "48321433849",
+  "githubRunId": 48321433849,
   "manualWorkbooks": [
     {
       "workbookId": "audit-log-viewer",

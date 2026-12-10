@@ -4,7 +4,7 @@ export function loadConfig(): ReportingConfig {
   return {
     githubToken: process.env.GITHUB_TOKEN ?? "",
 
-    owner: process.env.GITHUB_OWNER ?? "eva-healthtech",
+    owner: process.env.GITHUB_OWNER ?? "Cleo-Systems",
 
     repo: process.env.GITHUB_REPO ?? "elevate-monorepo",
 

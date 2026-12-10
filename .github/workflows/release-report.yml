@@ -1,0 +1,41 @@
+name: Release Report
+
+on:
+  repository_dispatch:
+    types:
+      - release-report
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  release-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate Release Report
+        env:
+          GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+
+          REPORT_TYPE: release
+
+          SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
+          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+          SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
+
+          WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
+          WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
+
+          RELEASE_VERSION: ${{ github.event.client_payload.version }}
+
+        run: npm run release-report

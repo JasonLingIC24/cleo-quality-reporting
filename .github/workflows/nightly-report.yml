@@ -1,0 +1,65 @@
+name: Nightly Report
+
+on:
+  repository_dispatch:
+    types:
+      - nightly-suite-complete
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display payload
+        run: |
+          echo "Repository    : ${{ github.event.client_payload.repository }}"
+          echo "Run ID        : ${{ github.event.client_payload.run_id }}"
+          echo "Run Attempt   : ${{ github.event.client_payload.run_attempt }}"
+          echo "Workflow      : ${{ github.event.client_payload.workflow }}"
+          echo "Branch        : ${{ github.event.client_payload.branch }}"
+          echo "Suite         : ${{ github.event.client_payload.suite_name }}"
+          echo "Conclusion    : ${{ github.event.client_payload.conclusion }}"
+
+  nightly-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Verify PAT
+        env:
+          GH_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+        run: |
+          gh auth status
+
+          echo ""
+          echo "Testing elevate-monorepo access"
+          gh api repos/Cleo-Systems/elevate-monorepo
+
+      - name: Generate Nightly Report
+        env:
+          GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+
+          REPORT_TYPE: nightly
+
+          SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
+          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+          SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
+
+          WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
+          WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
+
+          SUITE_NAME: ${{ github.event.client_payload.suite_name }}
+
+        run: npm run nightly-report

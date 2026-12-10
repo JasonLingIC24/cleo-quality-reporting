@@ -3,7 +3,7 @@ export interface ReleaseTestPlan {
 
   releaseDate: string;
 
-  githubRunId: string;
+  githubRunId: number;
 
   manualWorkbooks: ReleaseWorkbook[];
 }
