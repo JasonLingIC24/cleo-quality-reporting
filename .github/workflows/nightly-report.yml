@@ -3,7 +3,7 @@ name: Nightly Report
 on:
   repository_dispatch:
     types:
-      - nightly-suite-complete
+      - nightly-report
 
 permissions:
   contents: read
