@@ -120,6 +120,10 @@ export class GitHubArtifactDownloader {
   }
 
   private async listArtifacts(runId: number): Promise<GitHubArtifact[]> {
+    console.log(`Repository: ${GitHubConfig.owner}/${GitHubConfig.repo}`);
+
+    console.log(`Run ID: ${runId}`);
+
     const response = await fetch(
       `https://api.github.com/repos/${GitHubConfig.owner}/${GitHubConfig.repo}/actions/runs/${runId}/artifacts`,
       {
