@@ -12,7 +12,9 @@ export class GitHubArtifactDownloader {
   async downloadArtifactsForRelease(
     releaseTestPlan: ReleaseTestPlan,
   ): Promise<void> {
-    const repository = parseRepository(env.github.sourceRepository);
+    const repository = parseRepository(
+      env.github.sourceRepository ?? "Cleo-Systems/elevate-monorepo",
+    );
 
     const runId = releaseTestPlan.githubRunId;
 
@@ -44,7 +46,9 @@ export class GitHubArtifactDownloader {
 
     console.log(`Using workflow ${workflowFile}`);
 
-    const repository = parseRepository(env.github.sourceRepository);
+    const repository = parseRepository(
+      env.github.sourceRepository ?? "Cleo-Systems/elevate-monorepo",
+    );
 
     const artifacts = await this.listArtifacts(repository, runId);
 

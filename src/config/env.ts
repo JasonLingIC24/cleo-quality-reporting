@@ -57,7 +57,7 @@ export const env = {
   github: {
     token: getEnv("GITHUB_TOKEN"),
 
-    sourceRepository: getEnv("SOURCE_REPOSITORY"),
+    sourceRepository: getOptionalEnv("SOURCE_REPOSITORY"),
 
     sourceRunId: getOptionalNumberEnv("SOURCE_RUN_ID"),
 
@@ -99,4 +99,6 @@ export const env = {
   },
 } as const;
 
-export const sourceRepo = parseRepository(env.github.sourceRepository);
+export const sourceRepo = parseRepository(
+  env.github.sourceRepository ?? "Cleo-Systems/elevate-monorepo",
+);

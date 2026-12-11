@@ -5,7 +5,8 @@ export function loadExecutionContext(): ExecutionContext {
   return {
     reportType: (env.report.reportType ?? "nightly") as ReportType,
 
-    sourceRepository: env.github.sourceRepository,
+    sourceRepository:
+      env.github.sourceRepository ?? "Cleo-Systems/elevate-monorepo",
 
     sourceRunId: env.github.sourceRunId,
 
