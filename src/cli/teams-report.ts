@@ -1,5 +1,3 @@
-import "dotenv/config";
-import { getRunId } from "./getRunId";
 import { GitHubArtifactDownloader } from "../github/GitHubArtifactDownloader";
 import { ArtifactExtractor } from "../github/ArtifactExtractor";
 import { ArtifactDiscoveryService } from "../services/ArtifactDiscoveryService";
@@ -13,14 +11,31 @@ import { TeamsSummaryGenerator } from "../reports/teams/TeamsSummaryGenerator";
 import { parseRepository } from "../github/parseRepository";
 import { loadExecutionContext } from "../config/loadExecutionContext";
 
-async function main() {
+async function main(): Promise<void> {
   //
-  // Download Artifacts
+  // Load Execution Context
   //
   const context = loadExecutionContext();
   const repository = parseRepository(context.sourceRepository);
 
   const runId = context.sourceRunId ?? Number(process.argv[2]);
+
+  if (!runId) {
+    throw new Error("Usage: npm run nightly-report -- <github-run-id>");
+  }
+
+  console.log("");
+  console.log("Teams Summary Report");
+  console.log("====================");
+  console.log(`Repository : ${repository.owner}/${repository.repo}`);
+  console.log(`Run ID : ${runId}`);
+  console.log(`Workflow : ${context.workflowName ?? "N/A"}`);
+  console.log(`Conclusion : ${context.workflowConclusion ?? "N/A"}`);
+  console.log("");
+
+  //
+  // Download Artifacts
+  //
 
   const downloader = new GitHubArtifactDownloader();
 
@@ -91,7 +106,10 @@ async function main() {
 
   await generator.generate(report);
 
-  console.log("Teams summary generated");
+  console.log("✓ Teams summary generated");
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

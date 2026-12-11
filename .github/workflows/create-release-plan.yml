@@ -1,0 +1,44 @@
+name: Create Release Plan
+
+on:
+  repository_dispatch:
+    types:
+      - create-release-plan
+
+permissions:
+  contents: write
+
+jobs:
+  create-release-plan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Create Release Plan
+        env:
+          RELEASE_VERSION: ${{ github.event.client_payload.version }}
+          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+        run: |
+          npm run create-release-plan
+
+      - name: Commit Release Plan
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+          git add release-plans/
+
+          git commit -m "Create release plan for ${{ github.event.client_payload.version }}" || exit 0
+
+          git push

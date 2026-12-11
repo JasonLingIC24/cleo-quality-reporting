@@ -1,12 +1,26 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { loadExecutionContext } from "../config/loadExecutionContext";
+
 function getReleaseVersion(): string {
+  const context = loadExecutionContext();
+
+  if (context.releaseVersion) {
+    return context.releaseVersion;
+  }
+
   const version = process.argv[2];
 
   if (!version) {
     throw new Error("Usage: npm run create-release-plan -- v26.24.0");
   }
+
+  console.log("");
+  console.log("Create Release Plan");
+  console.log("===================");
+  console.log(`Release Version: ${context.releaseVersion ?? process.argv[2]}`);
+  console.log("");
 
   return version;
 }
