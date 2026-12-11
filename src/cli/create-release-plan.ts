@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { loadExecutionContext } from "../config/loadExecutionContext";
+import { env } from "../config/env";
 
 function main(): void {
   const releaseVersion = getReleaseVersion();
@@ -19,9 +20,9 @@ function main(): void {
 
   releasePlan.releaseVersion = releaseVersion;
 
-  releasePlan.githubRunId = "";
+  releasePlan.githubRunId = env.github.sourceRunId;
 
-  releasePlan.releaseDate = "";
+  releasePlan.releaseDate = env.report.reportDate;
 
   fs.writeFileSync(
     outputPlan,
