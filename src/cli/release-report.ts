@@ -177,17 +177,19 @@ async function main(): Promise<void> {
 }
 
 function getReleasePlanPath(): string {
-  const arg = process.argv[2];
+  const version = process.env.RELEASE_VERSION ?? process.argv[2];
 
-  if (!arg) {
-    throw new Error("Usage: npm run release-report -- v26.24.0");
+  if (!version) {
+    throw new Error(
+      "Release version is required. Set RELEASE_VERSION or run: npm run release-report -- v26.24.0",
+    );
   }
 
-  if (arg.endsWith(".json")) {
-    return arg;
+  if (version.endsWith(".json")) {
+    return version;
   }
 
-  return `./release-plans/release-test-plan-${arg}.json`;
+  return `./release-plans/release-test-plan-${version}.json`;
 }
 
 main().catch((error) => {
