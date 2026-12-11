@@ -27,6 +27,7 @@ jobs:
 
       - name: Create Release Plan
         env:
+          GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
           RELEASE_VERSION: ${{ github.event.client_payload.version }}
           SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
         run: |
