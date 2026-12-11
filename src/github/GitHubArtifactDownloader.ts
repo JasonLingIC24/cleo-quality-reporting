@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { env } from "../config/env";
 import { GitHubConfig } from "./GitHubConfig";
 import { ReleaseTestPlan } from "../models/ReleaseTestPlan";
 import { GitHubArtifact } from "../models/GitHubArtifact";
@@ -11,11 +12,7 @@ export class GitHubArtifactDownloader {
   async downloadArtifactsForRelease(
     releaseTestPlan: ReleaseTestPlan,
   ): Promise<void> {
-    if (!process.env.SOURCE_REPOSITORY) {
-      throw new Error("SOURCE_REPOSITORY environment variable is required");
-    }
-
-    const repository = parseRepository(process.env.SOURCE_REPOSITORY);
+    const repository = parseRepository(env.github.sourceRepository);
 
     const runId = releaseTestPlan.githubRunId;
 
@@ -47,10 +44,9 @@ export class GitHubArtifactDownloader {
 
     console.log(`Using workflow ${workflowFile}`);
 
-    const artifacts = await this.listArtifacts(
-      parseRepository(process.env.SOURCE_REPOSITORY!),
-      runId,
-    );
+    const repository = parseRepository(env.github.sourceRepository);
+
+    const artifacts = await this.listArtifacts(repository, runId);
 
     for (const artifact of artifacts) {
       await this.downloadArtifact(runId, artifact);

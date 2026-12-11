@@ -10,24 +10,56 @@ permissions:
   actions: read
 
 jobs:
-  process:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Display payload
-        run: |
-          echo "Repository    : ${{ github.event.client_payload.repository }}"
-          echo "Run ID        : ${{ github.event.client_payload.run_id }}"
-          echo "Run Attempt   : ${{ github.event.client_payload.run_attempt }}"
-          echo "Workflow      : ${{ github.event.client_payload.workflow }}"
-          echo "Branch        : ${{ github.event.client_payload.branch }}"
-          echo "Suite         : ${{ github.event.client_payload.suite_name }}"
-          echo "Conclusion    : ${{ github.event.client_payload.conclusion }}"
-
   nightly-report:
     runs-on: ubuntu-latest
 
+    env:
+      #
+      # GitHub
+      #
+      GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+
+      #
+      # Execution Context
+      #
+      REPORT_TYPE: nightly
+
+      SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
+      SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+      SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
+
+      WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
+      WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
+
+      BRANCH_NAME: ${{ github.event.client_payload.branch }}
+
+      #
+      # Reporting
+      #
+      SUITE_NAME: ${{ github.event.client_payload.suite_name }}
+
+      #
+      # Confluence
+      #
+      ATLASSIAN_BASE_URL: ${{ secrets.ATLASSIAN_BASE_URL }}
+      ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
+      ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+      ATLASSIAN_SPACE_KEY: ${{ secrets.ATLASSIAN_SPACE_KEY }}
+
+      CONFLUENCE_NIGHTLY_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_NIGHTLY_PARENT_PAGE_ID }}
+      CONFLUENCE_RELEASE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_RELEASE_PARENT_PAGE_ID }}
+
     steps:
+      - name: Display Payload
+        run: |
+          echo "Repository : ${SOURCE_REPOSITORY}"
+          echo "Run ID : ${SOURCE_RUN_ID}"
+          echo "Run Attempt : ${SOURCE_RUN_ATTEMPT}"
+          echo "Workflow : ${WORKFLOW_NAME}"
+          echo "Branch : ${BRANCH_NAME}"
+          echo "Suite : ${SUITE_NAME}"
+          echo "Conclusion : ${WORKFLOW_CONCLUSION}"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -45,28 +77,8 @@ jobs:
 
           echo ""
           echo "Testing elevate-monorepo access"
+
           gh api repos/Cleo-Systems/elevate-monorepo
 
       - name: Generate Nightly Report
-        env:
-          GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
-
-          REPORT_TYPE: nightly
-
-          SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
-          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
-          SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
-
-          WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
-          WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
-
-          SUITE_NAME: ${{ github.event.client_payload.suite_name }}
-
-          ATLASSIAN_BASE_URL: ${{ secrets.ATLASSIAN_BASE_URL }}
-          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
-          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
-          ATLASSIAN_SPACE_KEY: ${{ secrets.ATLASSIAN_SPACE_KEY }}
-          CONFLUENCE_NIGHTLY_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_NIGHTLY_PARENT_PAGE_ID }}
-          CONFLUENCE_RELEASE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_RELEASE_PARENT_PAGE_ID }}
-
         run: npm run nightly-report

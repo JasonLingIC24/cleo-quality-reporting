@@ -1,10 +1,9 @@
+import { env } from "../config/env";
+
 export class GitHubConfig {
-  static readonly owner = process.env.GITHUB_OWNER!;
+  static readonly token = env.github.token;
 
-  static readonly repo = process.env.GITHUB_REPO!;
+  static readonly owner = "Cleo-Systems";
 
-  static readonly token = process.env.GITHUB_TOKEN!;
-
-  static readonly nightlyWorkflowId =
-    process.env.GITHUB_NIGHTLY_WORKFLOW ?? "call_test-cypress.yml";
+  static readonly repo = "elevate-monorepo";
 }

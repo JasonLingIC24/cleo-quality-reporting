@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 function getEnv(name: string): string {
   const value = process.env[name];
 
@@ -6,6 +8,10 @@ function getEnv(name: string): string {
   }
 
   return value;
+}
+
+function getOptionalEnv(name: string): string | undefined {
+  return process.env[name];
 }
 
 function getNumberEnv(name: string): number {
@@ -18,6 +24,22 @@ function getNumberEnv(name: string): number {
   return value;
 }
 
+function getOptionalNumberEnv(name: string): number | undefined {
+  const value = process.env[name];
+
+  if (!value) {
+    return undefined;
+  }
+
+  const parsed = Number(value);
+
+  if (Number.isNaN(parsed)) {
+    throw new Error(`Environment variable ${name} must be a number`);
+  }
+
+  return parsed;
+}
+
 function parseRepository(repository: string) {
   const [owner, repo] = repository.split("/");
 
@@ -25,7 +47,10 @@ function parseRepository(repository: string) {
     throw new Error(`Invalid repository format: ${repository}`);
   }
 
-  return { owner, repo };
+  return {
+    owner,
+    repo,
+  };
 }
 
 export const env = {
@@ -33,31 +58,44 @@ export const env = {
     token: getEnv("GITHUB_TOKEN"),
 
     sourceRepository: getEnv("SOURCE_REPOSITORY"),
-    sourceRunId: getNumberEnv("SOURCE_RUN_ID"),
-    sourceRunAttempt: getNumberEnv("SOURCE_RUN_ATTEMPT"),
 
-    workflowName: getEnv("WORKFLOW_NAME"),
-    branchName: getEnv("BRANCH_NAME"),
-  },
+    sourceRunId: getOptionalNumberEnv("SOURCE_RUN_ID"),
 
-  release: {
-    version: getEnv("RELEASE_VERSION"),
-  },
+    sourceRunAttempt: getOptionalNumberEnv("SOURCE_RUN_ATTEMPT"),
 
-  nightly: {
-    suiteName: getEnv("SUITE_NAME"),
+    workflowName: getOptionalEnv("WORKFLOW_NAME"),
+
+    workflowConclusion: getOptionalEnv("WORKFLOW_CONCLUSION"),
+
+    branchName: getOptionalEnv("BRANCH_NAME"),
   },
 
   report: {
-    suiteName: getEnv("SUITE_NAME"),
-    conclusion: getEnv("WORKFLOW_CONCLUSION"),
+    reportDate: getOptionalEnv("REPORT_DATE"),
+
+    reportType: getOptionalEnv("REPORT_TYPE"),
+
+    suiteName: getOptionalEnv("SUITE_NAME"),
+
+    releaseVersion: getOptionalEnv("RELEASE_VERSION"),
   },
 
-  results: {
-    backendIntegration: getEnv("BACKEND_INTEGRATION"),
-    backendUnit: getEnv("BACKEND_UNIT"),
-    frontend: getEnv("FRONTEND"),
-    cypress: getEnv("CYPRESS"),
+  confluence: {
+    baseUrl: getEnv("ATLASSIAN_BASE_URL"),
+
+    email: getEnv("ATLASSIAN_EMAIL"),
+
+    apiToken: getEnv("ATLASSIAN_API_TOKEN"),
+
+    spaceKey: getEnv("ATLASSIAN_SPACE_KEY"),
+
+    nightlyParentPageId: getEnv("CONFLUENCE_NIGHTLY_PARENT_PAGE_ID"),
+
+    releaseParentPageId: getEnv("CONFLUENCE_RELEASE_PARENT_PAGE_ID"),
+  },
+
+  platform: {
+    githubActions: process.env.GITHUB_ACTIONS === "true",
   },
 } as const;
 

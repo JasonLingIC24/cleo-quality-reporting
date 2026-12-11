@@ -1,9 +1,11 @@
+import { env } from "../config/env";
+
 export class ConfluenceConfig {
-  static readonly baseUrl = process.env.ATLASSIAN_BASE_URL!;
+  static readonly baseUrl = env.confluence.baseUrl;
 
-  static readonly email = process.env.ATLASSIAN_EMAIL!;
+  static readonly email = env.confluence.email;
 
-  static readonly apiToken = process.env.ATLASSIAN_API_TOKEN!;
+  static readonly apiToken = env.confluence.apiToken;
 
-  static readonly spaceKey = process.env.ATLASSIAN_SPACE_KEY_KEY!;
+  static readonly spaceKey = env.confluence.spaceKey;
 }

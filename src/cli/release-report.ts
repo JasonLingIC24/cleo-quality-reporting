@@ -19,6 +19,7 @@ import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
 import { loadExecutionContext } from "../config/loadExecutionContext";
 import { parseRepository } from "../github/parseRepository";
+import { env } from "../config/env";
 
 async function main(): Promise<void> {
   const context = loadExecutionContext();
@@ -149,7 +150,7 @@ async function main(): Promise<void> {
 
   const managementGenerator = new ManagementReportGenerator();
 
-  const reportDate = new Date(process.env.REPORT_DATE ?? Date.now());
+  const reportDate = new Date(env.report.reportDate ?? Date.now());
 
   await managementGenerator.generate(qualityReport, reportDate);
 

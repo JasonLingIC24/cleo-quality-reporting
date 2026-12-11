@@ -1,7 +1,7 @@
-export class ConfluencePageIds {
-  static readonly nightlyParentPageId =
-    process.env.CONFLUENCE_NIGHTLY_PARENT_PAGE_ID!;
+import { env } from "../config/env";
 
-  static readonly releaseParentPageId =
-    process.env.CONFLUENCE_RELEASE_PARENT_PAGE_ID!;
+export class ConfluencePageIds {
+  static readonly nightlyParentPageId = env.confluence.nightlyParentPageId;
+
+  static readonly releaseParentPageId = env.confluence.releaseParentPageId;
 }

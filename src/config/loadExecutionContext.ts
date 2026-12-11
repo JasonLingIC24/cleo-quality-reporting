@@ -1,25 +1,22 @@
+import { env } from "./env";
 import { ExecutionContext, ReportType } from "./ExecutionContext";
 
 export function loadExecutionContext(): ExecutionContext {
   return {
-    reportType: (process.env.REPORT_TYPE ?? "nightly") as ReportType,
+    reportType: (env.report.reportType ?? "nightly") as ReportType,
 
-    sourceRepository:
-      process.env.SOURCE_REPOSITORY ??
-      `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
+    sourceRepository: env.github.sourceRepository,
 
-    sourceRunId: process.env.SOURCE_RUN_ID
-      ? Number(process.env.SOURCE_RUN_ID)
-      : undefined,
+    sourceRunId: env.github.sourceRunId,
 
-    sourceRunAttempt: Number(process.env.SOURCE_RUN_ATTEMPT ?? 1),
+    sourceRunAttempt: env.github.sourceRunAttempt ?? 1,
 
-    workflowName: process.env.WORKFLOW_NAME,
+    workflowName: env.github.workflowName,
 
-    workflowConclusion: process.env.WORKFLOW_CONCLUSION,
+    workflowConclusion: env.github.workflowConclusion,
 
-    suiteName: process.env.SUITE_NAME,
+    suiteName: env.report.suiteName,
 
-    releaseVersion: process.env.RELEASE_VERSION,
+    releaseVersion: env.report.releaseVersion,
   };
 }

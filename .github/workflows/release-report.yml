@@ -13,7 +13,53 @@ jobs:
   release-report:
     runs-on: ubuntu-latest
 
+    env:
+      #
+      # GitHub
+      #
+      GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+
+      #
+      # Execution Context
+      #
+      REPORT_TYPE: release
+
+      SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
+      SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+      SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
+
+      WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
+      WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
+
+      BRANCH_NAME: ${{ github.event.client_payload.branch }}
+
+      #
+      # Release
+      #
+      RELEASE_VERSION: ${{ github.event.client_payload.version }}
+
+      #
+      # Confluence
+      #
+      ATLASSIAN_BASE_URL: ${{ secrets.ATLASSIAN_BASE_URL }}
+      ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
+      ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+      ATLASSIAN_SPACE_KEY: ${{ secrets.ATLASSIAN_SPACE_KEY }}
+
+      CONFLUENCE_NIGHTLY_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_NIGHTLY_PARENT_PAGE_ID }}
+      CONFLUENCE_RELEASE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_RELEASE_PARENT_PAGE_ID }}
+
     steps:
+      - name: Display Payload
+        run: |
+          echo "Repository : ${SOURCE_REPOSITORY}"
+          echo "Run ID : ${SOURCE_RUN_ID}"
+          echo "Run Attempt : ${SOURCE_RUN_ATTEMPT}"
+          echo "Workflow : ${WORKFLOW_NAME}"
+          echo "Branch : ${BRANCH_NAME}"
+          echo "Release Version : ${RELEASE_VERSION}"
+          echo "Conclusion : ${WORKFLOW_CONCLUSION}"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -23,26 +69,16 @@ jobs:
 
       - run: npm ci
 
-      - name: Generate Release Report
+      - name: Verify PAT
         env:
-          GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+          GH_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+        run: |
+          gh auth status
 
-          REPORT_TYPE: release
+          echo ""
+          echo "Testing elevate-monorepo access"
 
-          SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
-          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
-          SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
+          gh api repos/Cleo-Systems/elevate-monorepo
 
-          WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
-          WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
-
-          RELEASE_VERSION: ${{ github.event.client_payload.version }}
-
-          ATLASSIAN_BASE_URL: ${{ secrets.ATLASSIAN_BASE_URL }}
-          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
-          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
-          ATLASSIAN_SPACE_KEY: ${{ secrets.ATLASSIAN_SPACE_KEY }}
-          CONFLUENCE_NIGHTLY_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_NIGHTLY_PARENT_PAGE_ID }}
-          CONFLUENCE_RELEASE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_RELEASE_PARENT_PAGE_ID }}
-
+      - name: Generate Release Report
         run: npm run release-report

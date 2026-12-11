@@ -1,10 +1,10 @@
-import { ConfluenceConfig } from "./ConfluenceConfig";
+import { env } from "../config/env";
 import { ConfluencePage } from "./models/ConfluencePage";
 
 export class ConfluenceClient {
   private buildHeaders(): HeadersInit {
     const auth = Buffer.from(
-      `${ConfluenceConfig.email}:${ConfluenceConfig.apiToken}`,
+      `${env.confluence.email}:${env.confluence.apiToken}`,
     ).toString("base64");
 
     return {
@@ -16,7 +16,7 @@ export class ConfluenceClient {
 
   async testConnection(): Promise<void> {
     const response = await fetch(
-      `${ConfluenceConfig.baseUrl}/wiki/api/v2/spaces`,
+      `${env.confluence.baseUrl}/wiki/api/v2/spaces`,
       {
         headers: this.buildHeaders(),
       },
@@ -40,7 +40,7 @@ export class ConfluenceClient {
     const encodedTitle = encodeURIComponent(title);
 
     const response = await fetch(
-      `${ConfluenceConfig.baseUrl}/wiki/api/v2/pages?title=${encodedTitle}`,
+      `${env.confluence.baseUrl}/wiki/api/v2/pages?title=${encodedTitle}`,
       {
         headers: this.buildHeaders(),
       },
@@ -75,7 +75,7 @@ export class ConfluenceClient {
     content: string,
   ): Promise<void> {
     const response = await fetch(
-      `${ConfluenceConfig.baseUrl}/wiki/api/v2/pages/${pageId}`,
+      `${env.confluence.baseUrl}/wiki/api/v2/pages/${pageId}`,
       {
         method: "PUT",
         headers: this.buildHeaders(),
@@ -114,7 +114,7 @@ export class ConfluenceClient {
     content: string,
   ): Promise<void> {
     const response = await fetch(
-      `${ConfluenceConfig.baseUrl}/wiki/api/v2/pages`,
+      `${env.confluence.baseUrl}/wiki/api/v2/pages`,
       {
         method: "POST",
         headers: this.buildHeaders(),
