@@ -22,7 +22,7 @@ function main(): void {
 
   releasePlan.githubRunId = env.github.sourceRunId;
 
-  releasePlan.releaseDate = env.report.reportDate;
+  releasePlan.releaseDate = env.report.reportDate ?? new Date().toISOString();
 
   fs.writeFileSync(
     outputPlan,

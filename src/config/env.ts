@@ -81,13 +81,13 @@ export const env = {
   },
 
   confluence: {
-    baseUrl: getEnv("ATLASSIAN_BASE_URL"),
+    baseUrl: getOptionalEnv("ATLASSIAN_BASE_URL"),
 
-    email: getEnv("ATLASSIAN_EMAIL"),
+    email: getOptionalEnv("ATLASSIAN_EMAIL"),
 
-    apiToken: getEnv("ATLASSIAN_API_TOKEN"),
+    apiToken: getOptionalEnv("ATLASSIAN_API_TOKEN"),
 
-    spaceKey: getEnv("ATLASSIAN_SPACE_KEY"),
+    spaceKey: getOptionalEnv("ATLASSIAN_SPACE_KEY"),
 
     nightlyParentPageId: getEnv("CONFLUENCE_NIGHTLY_PARENT_PAGE_ID"),
 
