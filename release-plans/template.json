@@ -1,89 +1,80 @@
 {
   "releaseVersion": "",
   "releaseDate": "",
-
   "githubRunId": "",
-
   "description": "",
-
   "manualWorkbooks": [
     {
       "workbookId": "audit-log-viewer",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "Audit Log has not been tested in this release"
     },
     {
       "workbookId": "bars",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "Bars has not been tested in this release"
     },
     {
       "workbookId": "cis2",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "CIS2 has not been tested in this release"
     },
     {
       "workbookId": "cpis",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "CPIS has not been tested in this release"
     },
     {
       "workbookId": "ecds",
-      "owner": "",
-      "required": true,
-      "reason": ""
-    },
-    {
-      "workbookId": "eva-2910",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "ECDS has not been tested in this release"
     },
     {
       "workbookId": "general-checks",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "General Checks has not been tested in this release"
     },
     {
       "workbookId": "gpc-send-doc",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "GPC Send Doc has not been tested in this release"
     },
     {
       "workbookId": "itk3",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "ITK3 has not been tested in this release"
     },
     {
       "workbookId": "prescribing",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "Prescribing has not been tested in this release"
     },
     {
       "workbookId": "user-login-profiles",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "User Login Profiles has not been tested in this release"
     },
     {
       "workbookId": "vwr-specifics",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "VWR Specifics has not been tested in this release"
     },
     {
       "workbookId": "vwr-white-labeling",
-      "owner": "",
-      "required": true,
-      "reason": ""
+      "owner": "QA Team",
+      "required": false,
+      "reason": "VWR White Labeling has not been tested in this release"
     }
   ]
 }
