@@ -18,6 +18,9 @@ function main(): void {
 
   const releasePlan = JSON.parse(fs.readFileSync(sourcePlan, "utf8"));
 
+  releasePlan.releaseVersion = releaseVersion;
+  releasePlan.releaseDate = new Date().toISOString().slice(0, 10);
+
   const sourceRunId = process.env.SOURCE_RUN_ID;
 
   if (sourceRunId) {
@@ -31,8 +34,6 @@ function main(): void {
   } else {
     releasePlan.githubRunId = "";
   }
-
-  releasePlan.releaseDate = new Date().toISOString().slice(0, 10);
 
   fs.writeFileSync(
     outputPlan,
