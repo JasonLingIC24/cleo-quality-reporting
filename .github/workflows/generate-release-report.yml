@@ -1,4 +1,4 @@
-name: Release Report
+name: Generate Release Report
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   release-report:
-    name: Generate Release Report
+    name: Generate Release Report for ${{ inputs.releaseVersion }}
     runs-on: ubuntu-latest
 
     steps:

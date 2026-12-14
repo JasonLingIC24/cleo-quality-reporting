@@ -1,4 +1,4 @@
-name: Nightly Report
+name: Generate Nightly Report
 
 on:
   repository_dispatch:
