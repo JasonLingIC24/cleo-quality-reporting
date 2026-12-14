@@ -8,57 +8,118 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: create-release-plan
+  cancel-in-progress: false
+
 jobs:
   create-release-plan:
+    name: Generate Release Test Plan
     runs-on: ubuntu-latest
 
     steps:
+      # ----------------------------------------
+      # Checkout Repository
+      # ----------------------------------------
+
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
 
-      - name: Setup Node
+      # ----------------------------------------
+      # Setup Node.js
+      # ----------------------------------------
+
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
+      # ----------------------------------------
+      # Install Dependencies
+      # ----------------------------------------
+
       - name: Install Dependencies
         run: npm ci
 
-      - name: Create Release Plan
+      # ----------------------------------------
+      # Display Release Information
+      # ----------------------------------------
+
+      - name: Display Release Information
         env:
-          #
-          # GitHub
-          #
-          GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
-
-          #
-          # Execution Context
-          #
-          REPORT_TYPE: release
-
-          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
-          #
-          # Release
-          #
           RELEASE_VERSION: ${{ github.event.client_payload.version }}
-
-          #
-          # Confluence
-          #
-          CONFLUENCE_NIGHTLY_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_NIGHTLY_PARENT_PAGE_ID }}
-          CONFLUENCE_RELEASE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_RELEASE_PARENT_PAGE_ID }}
-
+          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+          SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
         run: |
-          npm run create-release-plan
+          echo "Release Version : $RELEASE_VERSION"
+          echo "Source Repository : $SOURCE_REPOSITORY"
+          echo "GitHub Run ID : $SOURCE_RUN_ID"
+
+      # ----------------------------------------
+      # Validate Release Information
+      # ----------------------------------------
+
+      - name: Validate Release Information
+        env:
+          RELEASE_VERSION: ${{ github.event.client_payload.version }}
+          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+        run: |
+          if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid release version: $RELEASE_VERSION"
+            exit 1
+          fi
+
+          if [[ ! "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid GitHub Run ID: $SOURCE_RUN_ID"
+            exit 1
+          fi
+
+      # ----------------------------------------
+      # Create Release Plan
+      # ----------------------------------------
+
+      - name: Generate Release Plan
+        env:
+          RELEASE_VERSION: ${{ github.event.client_payload.version }}
+          SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
+        run: npm run create-release-plan
+
+      # ----------------------------------------
+      # Commit Release Plan
+      # ----------------------------------------
 
       - name: Commit Release Plan
+        env:
+          RELEASE_VERSION: ${{ github.event.client_payload.version }}
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add release-plans/
+          PLAN="release-plans/release-test-plan-${RELEASE_VERSION}.json"
 
-          git commit -m "Create release plan for ${{ github.event.client_payload.version }}" || exit 0
+          git add -- "$PLAN"
 
-          git push
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          git commit -m "Create release plan for ${RELEASE_VERSION}"
+
+          git push origin HEAD:main
+
+      # ----------------------------------------
+      # Display Result
+      # ----------------------------------------
+
+      - name: Display Result
+        env:
+          RELEASE_VERSION: ${{ github.event.client_payload.version }}
+        run: |
+          echo "Release plan created successfully"
+          echo "File: release-plans/release-test-plan-${RELEASE_VERSION}.json"
+          echo "Ready for QA review"

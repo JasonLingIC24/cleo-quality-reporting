@@ -18,12 +18,21 @@ function main(): void {
 
   const releasePlan = JSON.parse(fs.readFileSync(sourcePlan, "utf8"));
 
-  releasePlan.releaseVersion = releaseVersion;
+  const sourceRunId = process.env.SOURCE_RUN_ID;
 
-  releasePlan.githubRunId = env.github.sourceRunId;
+  if (sourceRunId) {
+    const runId = Number(sourceRunId);
 
-  releasePlan.releaseDate =
-    env.report.reportDate ?? new Date().toISOString().slice(0, 10);
+    if (!Number.isSafeInteger(runId) || runId <= 0) {
+      throw new Error(`Invalid SOURCE_RUN_ID: ${sourceRunId}`);
+    }
+
+    releasePlan.githubRunId = runId;
+  } else {
+    releasePlan.githubRunId = "";
+  }
+
+  releasePlan.releaseDate = new Date().toISOString().slice(0, 10);
 
   fs.writeFileSync(
     outputPlan,
@@ -35,23 +44,13 @@ function main(): void {
 }
 
 function getReleaseVersion(): string {
-  const context = loadExecutionContext();
-
-  if (context.releaseVersion) {
-    return context.releaseVersion;
-  }
-
-  const version = process.argv[2];
+  const version = process.env.RELEASE_VERSION ?? process.argv[2];
 
   if (!version) {
-    throw new Error("Usage: npm run create-release-plan -- v26.24.0");
+    throw new Error(
+      "Release version is required. Set RELEASE_VERSION or run: npm run create-release-plan -- v26.25.7",
+    );
   }
-
-  console.log("");
-  console.log("Create Release Plan");
-  console.log("===================");
-  console.log(`Release Version: ${context.releaseVersion ?? process.argv[2]}`);
-  console.log("");
 
   return version;
 }
