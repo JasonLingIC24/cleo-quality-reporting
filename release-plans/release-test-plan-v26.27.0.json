@@ -1,0 +1,13 @@
+{
+  "releaseVersion": "v26.27.0",
+  "releaseDate": "2026-12-21",
+  "githubRunId": 50823115940,
+  "manualWorkbooks": [
+    {
+      "workbookId": "general-checks",
+      "owner": "QA Team",
+      "required": false,
+      "reason": "General Checks have not been tested in this release"
+    }
+  ]
+}
