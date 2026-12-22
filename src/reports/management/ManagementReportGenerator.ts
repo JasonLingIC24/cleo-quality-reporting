@@ -62,6 +62,32 @@ export class ManagementReportGenerator {
     lines.push("");
 
     //
+    // Cypress Runtime Traceability
+    //
+
+    if (report.runtimeMetadata) {
+      const metadata = report.runtimeMetadata;
+
+      lines.push("## Cypress Runtime Traceability");
+
+      lines.push("");
+
+      lines.push(`- Runtime Release: ${metadata.runtime.release}`);
+
+      lines.push(`- Docker Image: \`${metadata.runtime.image}\``);
+
+      lines.push(`- Image Digest: \`${metadata.runtime.digest}\``);
+
+      lines.push(`- Source Repository: ${metadata.execution.repository}`);
+
+      lines.push(`- GitHub Run ID: ${metadata.execution.runId}`);
+
+      lines.push(`- Reported Shard Count: ${metadata.execution.shardCount}`);
+
+      lines.push("");
+    }
+
+    //
     // Executive Summary
     //
 

@@ -19,6 +19,7 @@ import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
 import { loadExecutionContext } from "../config/loadExecutionContext";
 import { parseRepository } from "../github/parseRepository";
+import { RuntimeMetadataValidator } from "../services/RuntimeMetadataValidator";
 import { env } from "../config/env";
 
 async function main(): Promise<void> {
@@ -69,6 +70,25 @@ async function main(): Promise<void> {
   //
 
   const artifacts = ArtifactDiscoveryService.findForRun(runDirectory);
+
+  //
+  // Validate Cypress Runtime Metadata
+  //
+
+  const runtimeMetadata = RuntimeMetadataValidator.validate(
+    artifacts.runtimeMetadataPaths ?? [],
+  );
+
+  if (runtimeMetadata) {
+    console.log("✓ Cypress Runtime Metadata Validated");
+    console.log(`Runtime Release : ${runtimeMetadata.runtime.release}`);
+    console.log(`Runtime Digest  : ${runtimeMetadata.runtime.digest}`);
+    console.log(`Runtime Run ID  : ${runtimeMetadata.execution.runId}`);
+  } else {
+    console.log(
+      "ℹ Cypress runtime metadata unavailable (historical execution)",
+    );
+  }
 
   //
   // Parse Cypress Results
@@ -142,6 +162,7 @@ async function main(): Promise<void> {
     testPlanProgress,
     workbookStatuses,
     ownerProgress,
+    runtimeMetadata,
   );
 
   //
@@ -177,7 +198,7 @@ async function main(): Promise<void> {
 }
 
 function getReleasePlanPath(): string {
-  const version = process.env.RELEASE_VERSION ?? process.argv[2];
+  const version = env.report.releaseVersion ?? process.argv[2];
 
   if (!version) {
     throw new Error(

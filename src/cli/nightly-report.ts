@@ -13,6 +13,7 @@ import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
 import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
 import { loadExecutionContext } from "../config/loadExecutionContext";
 import { parseRepository } from "../github/parseRepository";
+import { RuntimeMetadataValidator } from "../services/RuntimeMetadataValidator";
 
 async function main(): Promise<void> {
   const context = loadExecutionContext();
@@ -57,6 +58,25 @@ async function main(): Promise<void> {
   const artifacts = ArtifactDiscoveryService.findForRun(runDirectory);
 
   console.log("");
+
+  //
+  // Validate Cypress Runtime Metadata
+  //
+
+  const runtimeMetadata = RuntimeMetadataValidator.validate(
+    artifacts.runtimeMetadataPaths ?? [],
+  );
+
+  if (runtimeMetadata) {
+    console.log("✓ Cypress Runtime Metadata Validated");
+    console.log(`Runtime Release : ${runtimeMetadata.runtime.release}`);
+    console.log(`Runtime Digest  : ${runtimeMetadata.runtime.digest}`);
+    console.log(`Runtime Run ID  : ${runtimeMetadata.execution.runId}`);
+  } else {
+    console.log(
+      "ℹ Cypress runtime metadata unavailable (historical execution)",
+    );
+  }
 
   if (!artifacts.cypressPath) {
     throw new Error(

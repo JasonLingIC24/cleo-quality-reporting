@@ -8,6 +8,7 @@ import { ReleaseTestPlan } from "../models/ReleaseTestPlan";
 import { TestPlanProgress } from "../models/TestPlanProgress";
 import { WorkbookStatus } from "../models/WorkbookStatus";
 import { OwnerProgress } from "../models/OwnerProgress";
+import { RuntimeMetadata } from "../models/RuntimeMetadata";
 
 export class QualityReportFactory {
   static create(
@@ -20,6 +21,7 @@ export class QualityReportFactory {
     testPlanProgress?: TestPlanProgress,
     workbookStatuses?: WorkbookStatus[],
     ownerProgress?: OwnerProgress[],
+    runtimeMetadata?: RuntimeMetadata,
   ): QualityReport {
     const report: QualityReport = {
       executionDate: cypress.executionDate,
@@ -41,6 +43,8 @@ export class QualityReportFactory {
       workbookStatuses,
 
       ownerProgress,
+
+      runtimeMetadata,
     };
     report.assessment = ReleaseAssessmentFactory.create(report);
 

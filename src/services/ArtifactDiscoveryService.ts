@@ -18,6 +18,8 @@ export class ArtifactDiscoveryService {
 
     const frontendPath = path.join(extractedDirectory, "frontend");
 
+    const runtimeMetadataPaths = this.findRuntimeMetadata(extractedDirectory);
+
     return {
       cypressPath,
 
@@ -28,6 +30,40 @@ export class ArtifactDiscoveryService {
         : "",
 
       frontendPath: fs.existsSync(frontendPath) ? frontendPath : "",
+
+      runtimeMetadataPaths,
     };
+  }
+
+  private static findRuntimeMetadata(directory: string): string[] {
+    if (!fs.existsSync(directory)) {
+      return [];
+    }
+
+    const metadataPaths: string[] = [];
+
+    const entries = fs.readdirSync(directory, {
+      withFileTypes: true,
+    });
+
+    for (const entry of entries) {
+      const entryPath = path.join(directory, entry.name);
+
+      if (entry.isDirectory()) {
+        metadataPaths.push(...this.findRuntimeMetadata(entryPath));
+      } else if (entry.isFile()) {
+        const isRuntimeMetadata = entry.name === "runtime-metadata.json";
+
+        const isConsolidatedShardMetadata =
+          path.basename(directory) === "runtime" &&
+          entry.name.endsWith(".json");
+
+        if (isRuntimeMetadata || isConsolidatedShardMetadata) {
+          metadataPaths.push(entryPath);
+        }
+      }
+    }
+
+    return metadataPaths.sort();
   }
 }
