@@ -51,6 +51,19 @@ export class RuntimeMetadataValidator {
       }
     }
 
+    //
+    // Validate Complete Shard Coverage
+    //
+
+    const expectedShardCount = reference.execution.shardCount;
+
+    if (shardIndices.size !== expectedShardCount) {
+      throw new Error(
+        `Incomplete runtime metadata: expected ${expectedShardCount} shards, ` +
+          `found ${shardIndices.size}`,
+      );
+    }
+
     return reference;
   }
 }
