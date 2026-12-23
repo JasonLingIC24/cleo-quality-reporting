@@ -10,6 +10,7 @@
     "teams-report": "tsx src/cli/teams-report.ts",
     "test-summary-report": "tsx src/cli/test-summary-report.ts",
     "build": "tsc",
+    "test": "node --import tsx --test tests/runtime/*.test.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
