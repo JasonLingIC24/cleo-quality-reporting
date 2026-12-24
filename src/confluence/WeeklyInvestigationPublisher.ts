@@ -34,7 +34,7 @@ export class WeeklyInvestigationPublisher {
 
       const html = await marked.parse(markdown);
 
-      const title = path.basename(file, ".md");
+      const title = `${path.basename(file, ".md")} - ${parent.title}`;
 
       const existing = await this.client.findPageByTitleAndParent(
         title,
