@@ -9,11 +9,10 @@ import { BackendIntegrationAdapter } from "../parsers/backend-integration/Backen
 import { FrontendCoverageAdapter } from "../parsers/frontend/FrontendCoverageAdapter";
 import { FailureInvestigationReportGenerator } from "../reports/failure-investigation/FailureInvestigationReportGenerator";
 import { NightlyHealthSummary } from "../reports/failure-investigation/models/NightlyHealthSummary";
-import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
-import { ConfluencePageIds } from "../confluence/ConfluencePageIds";
 import { loadExecutionContext } from "../config/loadExecutionContext";
 import { parseRepository } from "../github/parseRepository";
 import { RuntimeMetadataValidator } from "../services/RuntimeMetadataValidator";
+import { WeeklyInvestigationPublisher } from "../confluence/WeeklyInvestigationPublisher";
 
 async function main(): Promise<void> {
   const context = loadExecutionContext();
@@ -167,28 +166,40 @@ async function main(): Promise<void> {
 
   const generator = new FailureInvestigationReportGenerator();
 
-  await generator.generate(testRun, healthSummary);
+  await generator.generate(testRun, healthSummary, runtimeMetadata);
 
   console.log("✓ Failure investigation report generated");
 
   //
-  // Publish To Confluence
+  // Publish Weekly Investigation Workspace
   //
 
-  const publisher = new ConfluencePagePublisher();
+  const publisher = new WeeklyInvestigationPublisher();
 
-  await publisher.publishMarkdown(
-    "Nightly Failure Investigation",
-    "./reports/failure-investigation/index.md",
+  if (!context.sourceRunDate) {
+    throw new Error("SOURCE_RUN_DATE is required for investigation publishing");
+  }
+
+  const sourceRunDate = new Date(context.sourceRunDate);
+
+  if (Number.isNaN(sourceRunDate.getTime())) {
+    throw new Error(`Invalid SOURCE_RUN_DATE: ${context.sourceRunDate}`);
+  }
+
+  const investigationPageId = await publisher.ensureInvestigationPage(
+    runId,
+    sourceRunDate,
   );
 
-  await publisher.publishHistoricalMarkdown(
-    `Nightly Failure Investigation - ${new Date().toISOString().slice(0, 10)}`,
-    ConfluencePageIds.nightlyParentPageId,
-    "./reports/failure-investigation/index.md",
+  const publishedPages =
+    await publisher.publishInvestigationReports(investigationPageId);
+
+  await publisher.publishInvestigationSummary(
+    investigationPageId,
+    publishedPages,
   );
 
-  console.log("✓ Confluence pages published");
+  console.log("✓ Investigation workspace published to Confluence");
 }
 
 main().catch((error) => {

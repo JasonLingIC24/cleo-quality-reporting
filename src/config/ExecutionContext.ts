@@ -7,6 +7,7 @@ export interface ExecutionContext {
 
   sourceRunId?: number;
   sourceRunAttempt: number;
+  sourceRunDate?: string;
 
   workflowName?: string;
   workflowConclusion?: string;

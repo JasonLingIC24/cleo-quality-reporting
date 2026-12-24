@@ -12,6 +12,8 @@ export function loadExecutionContext(): ExecutionContext {
 
     sourceRunAttempt: env.github.sourceRunAttempt ?? 1,
 
+    sourceRunDate: env.github.sourceRunDate,
+
     workflowName: env.github.workflowName,
 
     workflowConclusion: env.github.workflowConclusion,

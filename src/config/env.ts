@@ -63,6 +63,8 @@ export const env = {
 
     sourceRunAttempt: getOptionalNumberEnv("SOURCE_RUN_ATTEMPT"),
 
+    sourceRunDate: getOptionalEnv("SOURCE_RUN_DATE"),
+
     workflowName: getOptionalEnv("WORKFLOW_NAME"),
 
     workflowConclusion: getOptionalEnv("WORKFLOW_CONCLUSION"),

@@ -6,17 +6,36 @@ import { buildEngineerIndex } from "./buildInvestigationIndex";
 import { buildFailureGroups } from "./buildFailureGroups";
 import { buildSpecSummary } from "./buildSpecSummary";
 import { NightlyHealthSummary } from "./models/NightlyHealthSummary";
+import { RuntimeMetadata } from "../../models/RuntimeMetadata";
 
 export class FailureInvestigationReportGenerator {
   async generate(
     testRun: TestRun,
     healthSummary: NightlyHealthSummary,
+    runtimeMetadata?: RuntimeMetadata,
   ): Promise<void> {
     const outputDir = "./reports/failure-investigation";
 
     await fs.mkdir(outputDir, { recursive: true });
 
-    const indexContent = buildEngineerIndex(testRun.failedTests, healthSummary);
+    let indexContent = buildEngineerIndex(testRun.failedTests, healthSummary);
+
+    if (runtimeMetadata) {
+      const runtimeSection = [
+        "",
+        "## Cypress Runtime Traceability",
+        "",
+        `- Runtime Release: ${runtimeMetadata.runtime.release}`,
+        `- Docker Image: \`${runtimeMetadata.runtime.image}\``,
+        `- Image Digest: \`${runtimeMetadata.runtime.digest}\``,
+        `- Source Repository: ${runtimeMetadata.execution.repository}`,
+        `- GitHub Run ID: ${runtimeMetadata.execution.runId}`,
+        `- Reported Shard Count: ${runtimeMetadata.execution.shardCount}`,
+        "",
+      ].join("\n");
+
+      indexContent += runtimeSection;
+    }
 
     await fs.writeFile(path.join(outputDir, "index.md"), indexContent, "utf8");
 

@@ -38,12 +38,12 @@ export class ConfluencePagePublisher {
       return;
     }
 
-    const parent = await client.findPageByTitle(
-      "Nightly Failure Investigation",
-    );
+    const parent = await client.getPageById(parentPageId);
 
-    if (!parent?.spaceId) {
-      throw new Error("Could not determine Confluence spaceId");
+    if (!parent.spaceId) {
+      throw new Error(
+        `Could not determine Confluence spaceId for parent page ${parentPageId}`,
+      );
     }
 
     await client.createPage(title, parentPageId, parent.spaceId, html);

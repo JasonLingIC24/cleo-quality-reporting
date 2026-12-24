@@ -1,46 +1,39 @@
-name: Generate Nightly Report
+name: Generate Weekly Investigation Report
 
 on:
-  repository_dispatch:
-    types:
-      - nightly-report
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Optional nightly full-suite run ID (blank = latest completed)"
+        required: false
+        type: string
+
+  schedule:
+    - cron: "0 8 * * 1"
+      timezone: "Europe/London"
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: weekly-investigation-report
+  cancel-in-progress: false
+
 jobs:
-  nightly-report:
+  generate-report:
+    name: Generate Investigation Workspace
     runs-on: ubuntu-latest
 
     env:
-      #
-      # GitHub
-      #
       GITHUB_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+      GH_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
 
-      #
-      # Execution Context
-      #
       REPORT_TYPE: nightly
+      SOURCE_REPOSITORY: Cleo-Systems/elevate-monorepo
+      WORKFLOW_NAME: Scheduled - Nightly Full Test Suite
+      SUITE_NAME: nightly
 
-      SOURCE_REPOSITORY: ${{ github.event.client_payload.repository }}
-      SOURCE_RUN_ID: ${{ github.event.client_payload.run_id }}
-      SOURCE_RUN_ATTEMPT: ${{ github.event.client_payload.run_attempt }}
-
-      WORKFLOW_NAME: ${{ github.event.client_payload.workflow }}
-      WORKFLOW_CONCLUSION: ${{ github.event.client_payload.conclusion }}
-
-      BRANCH_NAME: ${{ github.event.client_payload.branch }}
-
-      #
-      # Reporting
-      #
-      SUITE_NAME: ${{ github.event.client_payload.suite_name }}
-
-      #
-      # Confluence
-      #
       ATLASSIAN_BASE_URL: ${{ secrets.ATLASSIAN_BASE_URL }}
       ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
       ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
@@ -50,35 +43,125 @@ jobs:
       CONFLUENCE_RELEASE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_RELEASE_PARENT_PAGE_ID }}
 
     steps:
-      - name: Display Payload
-        run: |
-          echo "Repository : ${SOURCE_REPOSITORY}"
-          echo "Run ID : ${SOURCE_RUN_ID}"
-          echo "Run Attempt : ${SOURCE_RUN_ATTEMPT}"
-          echo "Workflow : ${WORKFLOW_NAME}"
-          echo "Branch : ${BRANCH_NAME}"
-          echo "Suite : ${SUITE_NAME}"
-          echo "Conclusion : ${WORKFLOW_CONCLUSION}"
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      - name: Install Dependencies
+        run: npm ci
 
-      - name: Verify PAT
-        env:
-          GH_TOKEN: ${{ secrets.ELEVATE_MONOREPO_PAT }}
+      - name: Verify GitHub Access
         run: |
-          gh auth status
+          gh api repos/Cleo-Systems/elevate-monorepo \
+            --jq '.full_name'
 
-          echo ""
-          echo "Testing elevate-monorepo access"
+      - name: Resolve Source Run
+        id: source
+        shell: bash
+        env:
+          MANUAL_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
 
-          gh api repos/Cleo-Systems/elevate-monorepo
+          REPOSITORY="Cleo-Systems/elevate-monorepo"
+          WORKFLOW="schedule_nightly-test-full-suite.yml"
 
-      - name: Generate Nightly Report
+          if [[ -n "${MANUAL_RUN_ID:-}" ]]; then
+            if [[ ! "$MANUAL_RUN_ID" =~ ^[0-9]+$ ]]; then
+              echo "::error::Invalid source run ID"
+              exit 1
+            fi
+
+            RUN_JSON=$(gh api \
+              "repos/$REPOSITORY/actions/runs/$MANUAL_RUN_ID")
+
+          else
+            RUN_JSON=$(gh api --method GET \
+              "repos/$REPOSITORY/actions/workflows/$WORKFLOW/runs" \
+              -f status=completed \
+              -f per_page=100 \
+              --jq '.workflow_runs |
+                map(select(.conclusion != "cancelled" and .conclusion != "skipped")) |
+                first')
+          fi
+
+          if [[ -z "$RUN_JSON" || "$RUN_JSON" == "null" ]]; then
+            echo "::error::No eligible completed nightly run found"
+            exit 1
+          fi
+
+          RUN_ID=$(jq -r '.id' <<< "$RUN_JSON")
+          STATUS=$(jq -r '.status' <<< "$RUN_JSON")
+          CONCLUSION=$(jq -r '.conclusion // "unknown"' <<< "$RUN_JSON")
+          ATTEMPT=$(jq -r '.run_attempt' <<< "$RUN_JSON")
+          BRANCH=$(jq -r '.head_branch // ""' <<< "$RUN_JSON")
+          RUN_DATE=$(jq -r '.created_at' <<< "$RUN_JSON")
+
+          if [[ "$STATUS" != "completed" ]]; then
+            echo "::error::Selected run is not completed"
+            exit 1
+          fi
+
+          echo "Selected run: $RUN_ID"
+          echo "Conclusion: $CONCLUSION"
+          echo "Attempt: $ATTEMPT"
+
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "run_attempt=$ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "conclusion=$CONCLUSION" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "run_date=$RUN_DATE" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Source Artifacts
+        env:
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REPOSITORY="Cleo-Systems/elevate-monorepo"
+
+          ARTIFACTS=$(gh api \
+            "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts" \
+            --jq '.artifacts')
+
+          echo "Available artifacts:"
+          jq -r '.[].name' <<< "$ARTIFACTS"
+
+          CYPRESS_COUNT=$(jq '
+            [
+              .[]
+              | select(
+                  (.name | endswith("_cypress"))
+                  and (.expired == false)
+                )
+            ]
+            | length
+          ' <<< "$ARTIFACTS")
+
+          if [[ "$CYPRESS_COUNT" -eq 0 ]]; then
+            echo "::error::No available final Cypress artifact found for run $SOURCE_RUN_ID"
+            exit 1
+          fi
+
+          echo "Final Cypress artifact found"
+
+      - name: Build
+        run: npm run build
+
+      - name: Run Tests
+        run: npm test
+
+      - name: Generate Investigation Report
+        env:
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          SOURCE_RUN_ATTEMPT: ${{ steps.source.outputs.run_attempt }}
+          SOURCE_RUN_DATE: ${{ steps.source.outputs.run_date }}
+          WORKFLOW_CONCLUSION: ${{ steps.source.outputs.conclusion }}
+          BRANCH_NAME: ${{ steps.source.outputs.branch }}
         run: npm run nightly-report

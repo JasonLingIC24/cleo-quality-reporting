@@ -62,6 +62,80 @@ export class ConfluenceClient {
       id: page.id,
       title: page.title,
       spaceId: page.spaceId,
+      parentId: page.parentId,
+      version: {
+        number: page.version?.number ?? 1,
+      },
+    };
+  }
+
+  async findPageByTitleAndParent(
+    title: string,
+    parentPageId: string,
+  ): Promise<ConfluencePage | undefined> {
+    const encodedTitle = encodeURIComponent(title);
+
+    const response = await fetch(
+      `${env.confluence.baseUrl}/wiki/api/v2/pages?title=${encodedTitle}`,
+      {
+        headers: this.buildHeaders(),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to find Confluence page "${title}": ${response.status}`,
+      );
+    }
+
+    const payload = await response.json();
+
+    const page = payload.results?.find(
+      (candidate: { parentId?: string }) => candidate.parentId === parentPageId,
+    );
+
+    if (!page) {
+      return undefined;
+    }
+
+    return {
+      id: page.id,
+      title: page.title,
+      spaceId: page.spaceId,
+      parentId: page.parentId,
+      version: {
+        number: page.version?.number ?? 1,
+      },
+    };
+  }
+
+  async getPageById(pageId: string): Promise<ConfluencePage> {
+    const response = await fetch(
+      `${env.confluence.baseUrl}/wiki/api/v2/pages/${pageId}`,
+      {
+        headers: this.buildHeaders(),
+      },
+    );
+
+    if (!response.ok) {
+      const body = await response.text();
+
+      throw new Error(
+        [
+          `Failed to retrieve Confluence page ${pageId}`,
+          `Status: ${response.status}`,
+          body,
+        ].join("\n"),
+      );
+    }
+
+    const page = await response.json();
+
+    return {
+      id: page.id,
+      title: page.title,
+      spaceId: page.spaceId,
+      parentId: page.parentId,
       version: {
         number: page.version?.number ?? 1,
       },
@@ -112,7 +186,7 @@ export class ConfluenceClient {
     parentPageId: string,
     spaceId: string,
     content: string,
-  ): Promise<void> {
+  ): Promise<ConfluencePage> {
     const response = await fetch(
       `${env.confluence.baseUrl}/wiki/api/v2/pages`,
       {
@@ -141,6 +215,18 @@ export class ConfluenceClient {
       );
     }
 
+    const page = await response.json();
+
     console.log(`Created page: ${title}`);
+
+    return {
+      id: page.id,
+      title: page.title,
+      spaceId: page.spaceId,
+      parentId: page.parentId,
+      version: {
+        number: page.version?.number ?? 1,
+      },
+    };
   }
 }
