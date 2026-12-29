@@ -1,4 +1,4 @@
-name: Generate Weekly Investigation Report
+name: Weekly QA Investigation Report
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         type: string
 
   schedule:
-    - cron: "0 8 * * 1"
+    - cron: "0 8 * * 2"
       timezone: "Europe/London"
 
 permissions:

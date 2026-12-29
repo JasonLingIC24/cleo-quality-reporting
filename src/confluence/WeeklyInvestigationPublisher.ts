@@ -34,12 +34,35 @@ export class WeeklyInvestigationPublisher {
 
       const html = await marked.parse(markdown);
 
-      const title = `${path.basename(file, ".md")} - ${parent.title}`;
+      const reportName = path.basename(file, ".md");
 
-      const existing = await this.client.findPageByTitleAndParent(
-        title,
-        investigationPageId,
-      );
+      const runIdMatch = parent.title.match(/(?:Run\s+|\()(\d+)\)?$/);
+
+      if (!runIdMatch) {
+        throw new Error(
+          `Could not determine GitHub run ID from investigation title: ${parent.title}`,
+        );
+      }
+
+      const runId = runIdMatch[1];
+
+      const title = `${reportName} (${runId})`;
+
+      //
+      // Backward compatibility with existing child pages
+      //
+
+      const legacyTitle = `${reportName} - ${parent.title}`;
+
+      const existing =
+        (await this.client.findPageByTitleAndParent(
+          title,
+          investigationPageId,
+        )) ??
+        (await this.client.findPageByTitleAndParent(
+          legacyTitle,
+          investigationPageId,
+        ));
 
       if (existing) {
         publishedPages.set(file, existing.id);
@@ -124,9 +147,24 @@ export class WeeklyInvestigationPublisher {
   ): Promise<string> {
     const formattedDate = date.toISOString().slice(0, 10);
 
-    const title = `Investigation - ${formattedDate} - Run ${runId}`;
+    const displayDate = date.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
 
-    const existing = await this.client.findPageByTitle(title);
+    const title = `QA Investigation - ${displayDate} (${runId})`;
+
+    //
+    // Backward compatibility with existing investigation pages
+    //
+
+    const legacyTitle = `Investigation - ${formattedDate} - Run ${runId}`;
+
+    const existing =
+      (await this.client.findPageByTitle(title)) ??
+      (await this.client.findPageByTitle(legacyTitle));
 
     if (existing) {
       console.log(`Investigation page already exists: ${title}`);
