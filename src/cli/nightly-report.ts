@@ -13,9 +13,31 @@ import { loadExecutionContext } from "../config/loadExecutionContext";
 import { parseRepository } from "../github/parseRepository";
 import { RuntimeMetadataValidator } from "../services/RuntimeMetadataValidator";
 import { WeeklyInvestigationPublisher } from "../confluence/WeeklyInvestigationPublisher";
+import { ConfluencePagePublisher } from "../confluence/ConfluencePagePublisher";
+
+type NightlyReportMode = "results" | "investigation";
+
+function getReportMode(): NightlyReportMode {
+  const mode = process.argv
+    .find((arg) => arg.startsWith("--mode="))
+    ?.split("=")[1];
+
+  if (!mode) {
+    return "investigation";
+  }
+
+  if (mode !== "results" && mode !== "investigation") {
+    throw new Error(
+      `Invalid report mode: ${mode}. Expected results or investigation.`,
+    );
+  }
+
+  return mode;
+}
 
 async function main(): Promise<void> {
   const context = loadExecutionContext();
+  const mode = getReportMode();
   const repository = parseRepository(context.sourceRepository);
 
   const runId = context.sourceRunId ?? Number(process.argv[2]);
@@ -27,6 +49,7 @@ async function main(): Promise<void> {
   console.log("");
   console.log("Nightly Report");
   console.log("==============");
+  console.log(`Mode                : ${mode}`);
   console.log(`Report Type         : ${context.reportType}`);
   console.log(`Repository          : ${context.sourceRepository}`);
   console.log(`Run Id              : ${runId}`);
@@ -173,33 +196,49 @@ async function main(): Promise<void> {
   //
   // Publish Weekly Investigation Workspace
   //
+  //
+  // Publish Report
+  //
 
-  const publisher = new WeeklyInvestigationPublisher();
+  if (mode === "results") {
+    const publisher = new ConfluencePagePublisher();
 
-  if (!context.sourceRunDate) {
-    throw new Error("SOURCE_RUN_DATE is required for investigation publishing");
+    await publisher.publishMarkdown(
+      "Latest Nightly Results",
+      "./reports/failure-investigation/index.md",
+    );
+
+    console.log("✓ Latest nightly results published to Confluence");
+  } else {
+    const publisher = new WeeklyInvestigationPublisher();
+
+    if (!context.sourceRunDate) {
+      throw new Error(
+        "SOURCE_RUN_DATE is required for investigation publishing",
+      );
+    }
+
+    const sourceRunDate = new Date(context.sourceRunDate);
+
+    if (Number.isNaN(sourceRunDate.getTime())) {
+      throw new Error(`Invalid SOURCE_RUN_DATE: ${context.sourceRunDate}`);
+    }
+
+    const investigationPageId = await publisher.ensureInvestigationPage(
+      runId,
+      sourceRunDate,
+    );
+
+    const publishedPages =
+      await publisher.publishInvestigationReports(investigationPageId);
+
+    await publisher.publishInvestigationSummary(
+      investigationPageId,
+      publishedPages,
+    );
+
+    console.log("✓ Investigation workspace published to Confluence");
   }
-
-  const sourceRunDate = new Date(context.sourceRunDate);
-
-  if (Number.isNaN(sourceRunDate.getTime())) {
-    throw new Error(`Invalid SOURCE_RUN_DATE: ${context.sourceRunDate}`);
-  }
-
-  const investigationPageId = await publisher.ensureInvestigationPage(
-    runId,
-    sourceRunDate,
-  );
-
-  const publishedPages =
-    await publisher.publishInvestigationReports(investigationPageId);
-
-  await publisher.publishInvestigationSummary(
-    investigationPageId,
-    publishedPages,
-  );
-
-  console.log("✓ Investigation workspace published to Confluence");
 }
 
 main().catch((error) => {
